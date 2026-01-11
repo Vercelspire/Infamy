@@ -2,78 +2,153 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(CharacterController))]
 public class PlayerMovement : MonoBehaviour
 {
     [Header("Movement")]
     [SerializeField] float moveSpeed = 5f;
+    [SerializeField] float crouchSpeed = 2.5f;
+    private float currentSpeed;
 
+    [Header("Crouch")]
+    [SerializeField] float standingHeight = 2f;
+    [SerializeField] float crouchHeight = 1f;
+    [SerializeField] KeyCode crouchKey = KeyCode.C;
+    private bool isCrouching = false;
 
     [Header("Jump / Gravity")]
-    [Tooltip("Jump height in meters")] [SerializeField] float jumpHeight = 1.5f;
-    [Tooltip("Gravity (negative value, e.g. -9.81)")] [SerializeField] float gravity = -9.81f;
+    [Tooltip("Jump height in meters")][SerializeField] float jumpHeight = 1.5f;
+    [Tooltip("Gravity (negative value, e.g. -9.81)")][SerializeField] float gravity = -9.81f;
 
-    [Header("Ground Check (unused with CharacterController)")]
+    [Header("Ground Check")]
     [SerializeField] float groundCheckDistance = 0.2f;
     [SerializeField] LayerMask groundMask = ~0;
     [Tooltip("Vertical offset applied when snapping to ground (use half-height of model)")]
     [SerializeField] float groundOffset = 0f;
 
     float verticalVelocity = 0f;
+    bool isGrounded = false;
     float halfHeight = 0.5f;
-    CharacterController cc;
-    Rigidbody rb;
+    private bool isFrozen = false;
+    private CharacterController c;
 
     void Start()
     {
-        cc = GetComponent<CharacterController>();
-        Collider c = GetComponent<Collider>();
-        if (c != null)
+        // get or add CharacterController component
+        c = GetComponent<CharacterController>();
+        if (c == null)
         {
-            halfHeight = c.bounds.extents.y;
+            c = gameObject.AddComponent<CharacterController>();
+            c.radius = 0.5f;
+            c.height = standingHeight;
+            c.center = new Vector3(0, standingHeight / 2f, 0);
         }
 
-        // If a Rigidbody exists on this GameObject, freeze rotation to avoid
-        // physics-driven spinning while using the CharacterController.
-        rb = GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            rb.constraints = RigidbodyConstraints.FreezeRotation;
-        }
+        halfHeight = c.height / 2f;
+        currentSpeed = moveSpeed;
     }
 
     void Update()
     {
-        HandleMovement();
+        if (!isFrozen)
+        {
+            HandleCrouch();
+            HandleMovement();
+        }
+    }
+
+    void HandleCrouch()
+    {
+        // toggle crouch
+        if (Input.GetKeyDown(crouchKey))
+        {
+            isCrouching = !isCrouching;
+
+            if (isCrouching)
+            {
+                c.height = crouchHeight;
+                c.center = new Vector3(0, crouchHeight / 2f, 0);
+                currentSpeed = crouchSpeed;
+                halfHeight = crouchHeight / 2f;
+            }
+            else
+            {
+                // check if there's room to stand
+                if (CanStandUp())
+                {
+                    c.height = standingHeight;
+                    c.center = new Vector3(0, standingHeight / 2f, 0);
+                    currentSpeed = moveSpeed;
+                    halfHeight = standingHeight / 2f;
+                }
+                else
+                {
+                    // can't stand up, stay crouched
+                    isCrouching = true;
+                }
+            }
+        }
+    }
+
+    bool CanStandUp()
+    {
+        // raycast upward to check if there's room to stand
+        float extraHeight = standingHeight - crouchHeight;
+        Vector3 origin = transform.position + Vector3.up * crouchHeight;
+
+        return !Physics.Raycast(origin, Vector3.up, extraHeight, groundMask);
     }
 
     void HandleMovement()
     {
-        // input
-        float x = Input.GetAxis("Horizontal");
-        float z = Input.GetAxis("Vertical");
-        Vector3 horizontal = (transform.right * x + transform.forward * z) * moveSpeed;
+        // use CharacterController's built-in ground check
+        isGrounded = c.isGrounded;
 
-        // hadling
-        if (cc.isGrounded && verticalVelocity < 0f)
+        // keep vertical velocity stable while grounded to avoid micro-bounces
+        if (isGrounded && verticalVelocity < 0f)
         {
-            // keep grounded
-            verticalVelocity = -1f;
+            verticalVelocity = 0f;
         }
 
-        // Jump
-        if (Input.GetButtonDown("Jump") && cc.isGrounded)
+        // Jump (can't jump while crouching)
+        if (Input.GetButtonDown("Jump") && isGrounded && !isCrouching)
         {
             verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            isGrounded = false; // avoid immediate re-grounding
         }
 
-        // gravity
+        // horizontal movement
+        float x = Input.GetAxis("Horizontal");
+        float z = Input.GetAxis("Vertical");
+        Vector3 horizontal = (transform.right * x + transform.forward * z) * currentSpeed;
+
+        // always apply gravity
         verticalVelocity += gravity * Time.deltaTime;
 
         Vector3 velocity = horizontal + Vector3.up * verticalVelocity;
 
-        // Move the CharacterController fur ceolissions
-        cc.Move(velocity * Time.deltaTime);
+        // move using CharacterController (handles collisions automatically)
+        c.Move(velocity * Time.deltaTime);
+    }
+
+    public void FreezePlayer()
+    {
+        isFrozen = true;
+        Debug.Log("Player has been frozen!");
+    }
+
+    public void UnfreezePlayer()
+    {
+        isFrozen = false;
+    }
+
+    public bool IsCrouching()
+    {
+        return isCrouching;
+    }
+
+    public bool IsFrozen()
+    {
+        return isFrozen;
     }
 
     void OnDrawGizmosSelected()
