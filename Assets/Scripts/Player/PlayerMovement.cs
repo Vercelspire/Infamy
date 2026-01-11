@@ -28,6 +28,9 @@ public class PlayerMovement : MonoBehaviour
     float verticalVelocity = 0f;
     bool isGrounded = false;
     float halfHeight = 0.5f;
+    [Header("Crouch Settings")]
+    [SerializeField] float uncrouchGroundGrace = 0.5f;
+    float uncrouchTimer = 0f;
     private bool isFrozen = false;
     private CharacterController c;
 
@@ -65,8 +68,14 @@ public class PlayerMovement : MonoBehaviour
 
             if (isCrouching)
             {
+                // lower height and shift controller down so feet remain grounded
+                float heightDiffDown = c.height - crouchHeight;
                 c.height = crouchHeight;
                 c.center = new Vector3(0, crouchHeight / 2f, 0);
+                if (heightDiffDown > 0f)
+                {
+                    c.Move(Vector3.down * (heightDiffDown / 2f));
+                }
                 currentSpeed = crouchSpeed;
                 halfHeight = crouchHeight / 2f;
             }
@@ -75,13 +84,28 @@ public class PlayerMovement : MonoBehaviour
                 // check if there's room to stand
                 if (CanStandUp())
                 {
+                    // restore standing height and shift controller up half the height difference
+                    float heightDiffUp = standingHeight - c.height;
                     c.height = standingHeight;
                     c.center = new Vector3(0, standingHeight / 2f, 0);
+                    if (heightDiffUp > 0f)
+                    {
+                        // make the controller centered at the transform
+                        c.height = standingHeight;
+                        c.center = Vector3.zero;
+                        transform.position += Vector3.up * (standingHeight / 2f);
+                    }
+                    // start grace period to avoid immediate gravity pull
+                    verticalVelocity = 0f;
+                    uncrouchTimer = uncrouchGroundGrace;
+
                     currentSpeed = moveSpeed;
                     halfHeight = standingHeight / 2f;
+                    Debug.Log("standing up");
                 }
                 else
                 {
+                    Debug.Log("no room to stand");
                     // can't stand up, stay crouched
                     isCrouching = true;
                 }
@@ -121,8 +145,16 @@ public class PlayerMovement : MonoBehaviour
         float z = Input.GetAxis("Vertical");
         Vector3 horizontal = (transform.right * x + transform.forward * z) * currentSpeed;
 
-        // always apply gravity
-        verticalVelocity += gravity * Time.deltaTime;
+        // apply gravity, but suppress briefly after uncrouching to avoid instant sink
+        if (uncrouchTimer > 0f)
+        {
+            uncrouchTimer -= Time.deltaTime;
+            verticalVelocity = 0f;
+        }
+        else
+        {
+            verticalVelocity += gravity * Time.deltaTime;
+        }
 
         Vector3 velocity = horizontal + Vector3.up * verticalVelocity;
 
