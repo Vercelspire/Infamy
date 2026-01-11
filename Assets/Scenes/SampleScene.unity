@@ -657,6 +657,8 @@ GameObject:
   - component: {fileID: 2043412130}
   - component: {fileID: 2043412136}
   - component: {fileID: 2043412135}
+  - component: {fileID: 2043412137}
+  - component: {fileID: 2043412138}
   m_Layer: 0
   m_Name: lplr
   m_TagString: Player
@@ -791,18 +793,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e96c314b3ba25941a444d13c73ee8cd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 7
-  crouchSpeed: 2.5
-  standingHeight: 2
-  crouchHeight: 1
-  crouchKey: 99
-  jumpHeight: 2
-  gravity: -9.81
-  groundCheckDistance: 0.2
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  groundOffset: 0
 --- !u!114 &2043412136
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -818,6 +808,38 @@ MonoBehaviour:
   recordInterval: 1
   maxRecords: 60
   filename: player_movement_data.json
+--- !u!81 &2043412137
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2043412127}
+  m_Enabled: 1
+--- !u!114 &2043412138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2043412127}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d1a9eca0d8a553409c5004cb66151ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  moveSpeed: 5
+  crouchSpeed: 2.5
+  standingHeight: 2
+  crouchHeight: 1
+  crouchKey: 99
+  jumpHeight: 1.5
+  gravity: -9.81
+  groundCheckDistance: 0.2
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundOffset: 0
 --- !u!1001 &7572003771326586077
 PrefabInstance:
   m_ObjectHideFlags: 0
