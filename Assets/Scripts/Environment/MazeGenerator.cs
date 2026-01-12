@@ -19,6 +19,7 @@ public class MazeGenerator : MonoBehaviour
     // track cells
     // prevents revisiting
     private bool[,] visited;
+    public GameObject[] wallPrefabs;
 
     // list to store all wall GameObjects so destroy them when carving
     private List<GameObject> walls;
@@ -94,7 +95,7 @@ public class MazeGenerator : MonoBehaviour
     void CreateWall(Vector3 position, Vector3 scale)
     {
         // Create cube GameObject
-        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        GameObject wall = Instantiate(wallPrefabs[Random.Range(0, wallPrefabs.Length)]);
         wall.transform.position = position;
         wall.transform.localScale = scale;
         wall.transform.parent = transform;
