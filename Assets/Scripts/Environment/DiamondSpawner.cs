@@ -13,6 +13,7 @@ public class DiamondSpawner : MonoBehaviour
 
     // reference to maze generator on same gameobject
     private MazeGenerator mazeGenerator;
+    public Vector3 rotationAngle;
 
     void Start()
     {
@@ -54,6 +55,7 @@ public class DiamondSpawner : MonoBehaviour
             // instantiate diamond at valid position
             GameObject diamond = Instantiate(diamondPrefab, spawnPosition, Quaternion.identity);
             diamond.transform.parent = transform;
+            diamond.transform.Rotate(rotationAngle * 2 * Time.deltaTime);
             Debug.Log($"Diamond spawned at: {spawnPosition}");
         }
         else

@@ -14,6 +14,8 @@ public class MazeGenerator : MonoBehaviour
     public int height = 10;
     public float wallSize = 1f;
 
+    public Material wallMaterial;
+
     // track cells
     // prevents revisiting
     private bool[,] visited;
@@ -96,6 +98,8 @@ public class MazeGenerator : MonoBehaviour
         wall.transform.position = position;
         wall.transform.localScale = scale;
         wall.transform.parent = transform;
+        Renderer renderer = wall.GetComponent<Renderer>();
+        renderer.sharedMaterial = wallMaterial;
 
         // adds wall to list so track and remove later
         wall.isStatic = true;
