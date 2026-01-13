@@ -1,11 +1,10 @@
-﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Unity.AI.Navigation;
-using UnityEngine.AI;
 
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 
-// mainly pasted from old maze gen
 public class MazeGenerator : MonoBehaviour
 {
     // width
@@ -27,34 +26,12 @@ public class MazeGenerator : MonoBehaviour
 
     private Coroutine generationCoroutine;
 
-    [Header("Wall Settings")]
-    [SerializeField] private float wallHeight = 2f;
-    [SerializeField] private Material wallMaterial;
-    [SerializeField] private Color wallColor = Color.gray;
-
-    [Header("Floor Settings")]
-    [SerializeField] private bool generateFloor = true;
-    [SerializeField] private Material floorMaterial;
-    [SerializeField] private Color floorColor = new Color(0.6f, 0.6f, 0.6f);
-    [SerializeField] private float floorThickness = 0.2f;
-
-    [Header("Roof Settings")]
-    [SerializeField] private bool generateRoof = true;
-    [SerializeField] private Material roofMaterial;
-    [SerializeField] private Color roofColor = new Color(0.3f, 0.3f, 0.3f);
-    [SerializeField] private float roofThickness = 0.2f;
-    [SerializeField] private float roofAlpha = 0.5f;
-
-    private GameObject roof;
-    private GameObject floor;
-
     // entrance + exit
     private GameObject startMarker;
     private GameObject endMarker;
 
     void Start()
     {
-        // starts maze gen
         GenerateMaze();
     }
 
@@ -66,7 +43,6 @@ public class MazeGenerator : MonoBehaviour
             GenerateMaze();
         }
     }
-
     void GenerateMaze()
     {
         // values default to unvisited
@@ -75,122 +51,15 @@ public class MazeGenerator : MonoBehaviour
         // list to store walls
         walls = new List<GameObject>();
 
-        // CREATE FLOOR FIRST (before walls, before NavMesh)
-        if (generateFloor)
-        {
-            CreateFloor();
-        }
-
         CreateGrid();
 
-        // start gen via (0, 0)
-        // coroutine to visualize generation 
+        // creates exit + enterance
+        CreateEntranceAndExit();
+        CreateStartAndEndMarkers();
+
+        // Start gen via (0, 0)
+        // coroutine to visualize  generation 
         generationCoroutine = StartCoroutine(Generate(0, 0));
-    }
-
-    // Creates the floor - exact size of maze
-    void CreateFloor()
-    {
-        floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        floor.name = "MazeFloor";
-
-        // calculate exact floor dimensions to cover entire maze
-        float floorWidth = width * wallSize;
-        float floorDepth = height * wallSize;
-
-        // position floor at center of maze, below walls
-        floor.transform.position = new Vector3(
-            (width - 1) * wallSize / 2f,  // Center X
-            -floorThickness / 2f,           // Below ground level
-            (height - 1) * wallSize / 2f   // Center Z
-        );
-
-        // scale to exact maze size
-        floor.transform.localScale = new Vector3(floorWidth, floorThickness, floorDepth);
-        floor.transform.parent = transform;
-        floor.isStatic = true;
-        floor.tag = "Floor";
-
-        // apply floor material
-        Renderer renderer = floor.GetComponent<Renderer>();
-        if (floorMaterial != null)
-        {
-            renderer.material = floorMaterial;
-        }
-        else
-        {
-            Material mat = new Material(Shader.Find("Standard"));
-            mat.color = floorColor;
-            renderer.material = mat;
-        }
-    }
-
-    // repeats floor basically except we change the y pos
-    // creates the roof which is exact size of maze after we bake navmesh
-    void CreateRoof()
-    {
-        roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        roof.name = "MazeRoof";
-
-        // calculate exact roof dimensions to match maze
-        float roofWidth = width * wallSize;
-        float roofDepth = height * wallSize;
-
-        // pos roof at center of maze, above walls
-        roof.transform.position = new Vector3(
-            (width - 1) * wallSize / 2f,   // Center X
-            wallHeight + roofThickness / 2f, // Above walls
-            (height - 1) * wallSize / 2f   // Center Z
-        );
-
-        // scale to exact maze size
-        roof.transform.localScale = new Vector3(roofWidth, roofThickness, roofDepth);
-        roof.transform.parent = transform;
-        roof.isStatic = false;
-        roof.tag = "Roof";
-
-        // apply roof material
-        Renderer renderer = roof.GetComponent<Renderer>();
-        if (roofMaterial != null)
-        {
-            renderer.material = roofMaterial;
-        }
-        else
-        {
-            Material mat = new Material(Shader.Find("Standard"));
-            mat.color = roofColor;
-            renderer.material = mat;
-        }
-
-        // makes roof semi-transparent
-        MakeRoofTransparent(renderer.material);
-
-        // remove roof collider
-        Collider roofCollider = roof.GetComponent<Collider>();
-        if (roofCollider != null)
-        {
-            Destroy(roofCollider);
-        }
-
-        Debug.Log($"Roof created: {roofWidth} x {roofDepth} (covering {width}x{height} maze)");
-    }
-
-    void MakeRoofTransparent(Material mat)
-    {
-        // set material to transparent mode
-        mat.SetFloat("_Mode", 3);
-        mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        mat.SetInt("_ZWrite", 0);
-        mat.DisableKeyword("_ALPHATEST_ON");
-        mat.EnableKeyword("_ALPHABLEND_ON");
-        mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
-        mat.renderQueue = 3000;
-
-        // apply alpha
-        Color colorWithAlpha = mat.color;
-        colorWithAlpha.a = roofAlpha;
-        mat.color = colorWithAlpha;
     }
 
     // Creates grid (4 walls)
@@ -225,52 +94,19 @@ public class MazeGenerator : MonoBehaviour
 
     void CreateWall(Vector3 position, Vector3 scale)
     {
-<<<<<<< HEAD
         // Create cube GameObject
         GameObject wall = Instantiate(wallPrefabs[Random.Range(0, wallPrefabs.Length)]);
         wall.transform.position = position;
         wall.transform.localScale = scale;
-=======
-        // create cube GameObject
-        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        // adjust position to account for wall height
-        wall.transform.position = position + Vector3.up * (wallHeight / 2f);
-        // keep original scale but adjust height
-        wall.transform.localScale = new Vector3(scale.x, wallHeight, scale.z);
->>>>>>> fe95b8aa (Added maze gen + Guard AI etc)
         wall.transform.parent = transform;
-        Renderer renderer = wall.GetComponent<Renderer>();
-        renderer.sharedMaterial = wallMaterial;
+        
 
-        // apply custom material or color
-        Renderer renderer = wall.GetComponent<Renderer>();
-        if (wallMaterial != null)
-        {
-            renderer.material = wallMaterial;
-        }
-        else
-        {
-            Material mat = new Material(Shader.Find("Standard"));
-            mat.color = wallColor;
-            renderer.material = mat;
-        }
-
-        // Walls must be static for NavMesh to avoid them
+        // adds wall to list so track and remove later
         wall.isStatic = true;
-        wall.tag = "Wall";
-
         walls.Add(wall);
     }
-
     IEnumerator Generate(int x, int y)
     {
-        // Create entrance/exit FIRST (only once at start)
-        if (x == 0 && y == 0)
-        {
-            CreateEntranceAndExit();
-            CreateStartAndEndMarkers();
-        }
-
         // prevents dupes
         visited[x, y] = true;
 
@@ -285,53 +121,22 @@ public class MazeGenerator : MonoBehaviour
             Vector2Int neighbor = neighbors[randIndex];
 
             // visit/not visit check
+            // check to be sure
             if (!visited[neighbor.x, neighbor.y])
             {
                 // remove wall between current cell and chosen neighbor
+                // creates a passage connecting two cells
                 RemoveWallBetween(x, y, neighbor.x, neighbor.y);
                 yield return new WaitForSeconds(0.01f);
 
                 // recursively visit neighbor cell
+                // continues the search
                 yield return StartCoroutine(Generate(neighbor.x, neighbor.y));
             }
 
-            // recheck neighbors
+            // recheck neighbors just in case
+            // we check again after returning
             neighbors = GetUnvisitedNeighbors(x, y);
-        }
-
-        // bake NavMesh FIRST, then create roof
-        if (x == 0 && y == 0)
-        {
-            // Wait for walls to settle
-            yield return new WaitForSeconds(0.1f);
-
-            // bake navmesh
-            // (on floor, avoiding walls)
-            BakeNavMesh();
-
-            // wait till navmesh done
-            yield return new WaitForSeconds(0.1f);
-
-            // create roof so no interfere
-            if (generateRoof)
-            {
-                CreateRoof();
-            }
-        }
-    }
-
-    // bakes navmesh on floor so avoid wall
-    void BakeNavMesh()
-    {
-        NavMeshSurface surface = GetComponent<NavMeshSurface>();
-        if (surface != null)
-        {
-            surface.BuildNavMesh();
-            Debug.Log("NavMesh baked successfully on floor!");
-        }
-        else
-        {
-            Debug.LogError("NavMeshSurface component missing! Add it to MazeGenerator.");
         }
     }
 
@@ -342,6 +147,7 @@ public class MazeGenerator : MonoBehaviour
         List<Vector2Int> neighbors = new List<Vector2Int>();
 
         // check North neighbor (y + 1)
+        // checks to make sure it's in grid bounds and not visited
         if (y + 1 < height && !visited[x, y + 1])
             neighbors.Add(new Vector2Int(x, y + 1));
 
@@ -369,7 +175,7 @@ public class MazeGenerator : MonoBehaviour
         // location shared walls are located
         float midX = (x1 + x2) / 2f * wallSize;
         float midY = (y1 + y2) / 2f * wallSize;
-        Vector3 midpoint = new Vector3(midX, wallHeight / 2f, midY);
+        Vector3 midpoint = new Vector3(midX, 0, midY);
 
         // We make a list to store walls we might wanna remove
         // ->  because duplicate walls in this location
@@ -403,6 +209,7 @@ public class MazeGenerator : MonoBehaviour
         }
     }
 
+    // Completely destroys the current maze
     void ClearMaze()
     {
         // Stops the generation 
@@ -432,18 +239,6 @@ public class MazeGenerator : MonoBehaviour
         {
             Destroy(endMarker);
         }
-
-        // destory roof
-        if (roof != null)
-        {
-            Destroy(roof);
-        }
-
-        // destory floor
-        if (floor != null)
-        {
-            Destroy(floor);
-        }
     }
 
     // creates openings in the maze boundary for entrance and exit
@@ -451,75 +246,71 @@ public class MazeGenerator : MonoBehaviour
     {
         // remove entrance wall at start cell (0, 0)
         // remove the west wall so lplr can enter from the left
-        Vector3 entrancePos = new Vector3(-wallSize * 0.5f, wallHeight / 2f, 0);
+        Vector3 entrancePos = new Vector3(-wallSize * 0.5f, 0, 0);
         RemoveWallAtPosition(entrancePos);
 
         // remove exit wall at end cell (width-1, height-1)
         // remove the east wall so lplr can exit to the right
-        Vector3 exitPos = new Vector3((width - 1) * wallSize + wallSize * 0.5f, wallHeight / 2f, (height - 1) * wallSize);
+        Vector3 exitPos = new Vector3((width - 1) * wallSize + wallSize * 0.5f, 0, (height - 1) * wallSize);
         RemoveWallAtPosition(exitPos);
     }
 
+
     void RemoveWallAtPosition(Vector3 position)
     {
-        // stores wall to remove
-        List<GameObject> wallsToRemove = new List<GameObject>();
+        GameObject wallToRemove = null;
+        float minDistance = 0.1f;
 
         // loop walls
         foreach (GameObject wall in walls)
         {
-            // check if wall exist
+            // Make sure wall exists
             if (wall != null)
             {
-                float distance = Vector3.Distance(wall.transform.position, position);
                 // dist check
-                if (distance < 0.2f)
+                float distance = Vector3.Distance(wall.transform.position, position);
+                if (distance < minDistance)
                 {
+                    minDistance = distance;
+
                     // store this as remove wall
-                    wallsToRemove.Add(wall);
+                    wallToRemove = wall;
                 }
             }
         }
 
         // removes wall
-        foreach (GameObject wall in wallsToRemove)
+        if (wallToRemove != null)
         {
-            // removes
-            walls.Remove(wall);
-            Destroy(wall);
+            walls.Remove(wallToRemove);
+            Destroy(wallToRemove);
         }
-        // debug
-        Debug.Log($"Removed {wallsToRemove.Count} walls at position {position}");
     }
-
-
-    // creates the maze end/beginning
     void CreateStartAndEndMarkers()
     {
-
         startMarker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        startMarker.transform.position = new Vector3(0, wallHeight / 4f, 0);
-        startMarker.transform.localScale = new Vector3(wallSize * 0.5f, wallHeight * 0.5f, wallSize * 0.5f);
+
+
+        // Position it at the start cell center
+        startMarker.transform.position = new Vector3(0, 0, 0);
+        startMarker.transform.localScale = new Vector3(wallSize * 0.5f, wallSize * 0.5f, wallSize * 0.5f);
 
         // green = start
         startMarker.GetComponent<Renderer>().material.color = Color.green;
+
+        // child of mazegen
         startMarker.transform.parent = transform;
 
         endMarker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        endMarker.transform.position = new Vector3((width - 1) * wallSize, wallHeight / 4f, (height - 1) * wallSize);
-        endMarker.transform.localScale = new Vector3(wallSize * 0.5f, wallHeight * 0.5f, wallSize * 0.5f);
 
-        // red = start
+        // Position it at the end cell center (opposite)
+        endMarker.transform.position = new Vector3((width - 1) * wallSize, 0, (height - 1) * wallSize);
+        endMarker.transform.localScale = new Vector3(wallSize * 0.5f, wallSize * 0.5f, wallSize * 0.5f);
+
+        // red 
         endMarker.GetComponent<Renderer>().material.color = Color.red;
         endMarker.transform.parent = transform;
-
         Destroy(endMarker.GetComponent<Collider>());
         Destroy(startMarker.GetComponent<Collider>());
-
-        // escape
-        BoxCollider trigger = endMarker.AddComponent<BoxCollider>();
-        trigger.isTrigger = true;
-        trigger.size = new Vector3(2f, wallHeight, 2f);
-        endMarker.AddComponent<EscapeZone>();
     }
 }
