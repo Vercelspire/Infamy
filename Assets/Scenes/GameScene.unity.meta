@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Asset.meta
+guid: ca85b560e32f07248974cf8b3336e48f
+folderAsset: yes
+========
+guid: f023a33bbc414ec4b8165340e9d806fc
+>>>>>>>> fe95b8aa (Added maze gen + Guard AI etc):Assets/Scenes/SampleScene_backup.unity.meta
+DefaultImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

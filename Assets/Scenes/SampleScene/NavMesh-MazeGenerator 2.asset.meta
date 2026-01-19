@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Asset/Shaders.meta
+guid: 413ab104e7383154c93c1369cde72932
+folderAsset: yes
+DefaultImporter:
+========
+guid: 2bfd133a84be0834081ecdcb2fb46724
+NativeFormatImporter:
+>>>>>>>> fe95b8aa (Added maze gen + Guard AI etc):Assets/Scenes/SampleScene/NavMesh-MazeGenerator 2.asset.meta
+  externalObjects: {}
+  mainObjectFileID: 23800000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/Scripts/Player/PlayerFlashlight.cs.meta
+guid: dc1851f829914094b83a1054c27b232f
+========
+guid: f5b83c013b7e8d545833c3356f86f21d
+>>>>>>>> fe95b8aa (Added maze gen + Guard AI etc):Assets/Scripts/Environment/EscapeZone.cs.meta
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: ed8c1f70f770efe4bbb1b47b54b2a97e
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - diamondPrefab: {fileID: 5493308130307112091, guid: 06f7740be85f97046a61d38d2efb9edc, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
