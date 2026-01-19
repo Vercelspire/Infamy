@@ -10,8 +10,8 @@ public class GuardMDP : MonoBehaviour
     private GuardAI ai;
 
     [Header("MDP Parameters")]
-    [SerializeField] private float discountFactor = 0.9f;      // Gamma - future reward discount
-    [SerializeField] private float predictionWeight = 0.7f;    // Trust in prediction vs current
+    [SerializeField] private float discountFactor = 0.9f;      // Future reward discount
+    [SerializeField] private float predictionWeight = 0.7f;    // Puts weight in prediction vs current
     [SerializeField] private int predictionSamples = 8;        // Samples from history
     [SerializeField] private float predictionTime = 2.5f;      // Seconds ahead to predict
 
@@ -153,6 +153,7 @@ public class GuardMDP : MonoBehaviour
         // 1. Target is close to player
         // 2. Target is reachable
         // 3. We're not already far from player
+
         float proximityValue = baseValue / (1f + distanceFromTargetToPlayer);
         float costPenalty = distanceToTarget * 0.15f;
 
@@ -166,7 +167,10 @@ public class GuardMDP : MonoBehaviour
 
     public float CalculateStateReward(GuardState state)
     {
+        // We initalize our point system
         float reward = 0f;
+
+        // Distance to lplr
         float distToPlayer = Vector3.Distance(transform.position, ai.Player.position);
 
         switch (state)
@@ -175,13 +179,13 @@ public class GuardMDP : MonoBehaviour
                 reward = -0.1f; // Small penalty for patrolling
                 break;
             case GuardState.Detect:
-                reward = 5f; // Good - spotted player
+                reward = 5f; // This is good as we spotted lplr
                 break;
             case GuardState.Chase:
-                reward = 12f - distToPlayer * 0.8f; // Better when closer
+                reward = 12f - distToPlayer * 0.8f; // We chase if up close, reward is greater
                 break;
             case GuardState.Search:
-                reward = 3f - distToPlayer * 0.3f;
+                reward = 3f - distToPlayer * 0.3f; // Less reward
                 break;
             case GuardState.Capture:
                 reward = 100f; // Maximum reward

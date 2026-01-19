@@ -4,11 +4,17 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Main Guard AI Controller - Orchestrates all AI subsystems
-/// This is the central hub that manages detection, movement, state machine, and MDP
+/// Core orchestration layer for Guard AI.
+/// This class acts as the central nervous system, wiring together
+/// perception, decision-making, locomotion, and state transitions.
 /// </summary>
 public class GuardAI : MonoBehaviour
 {
+
+    // ================================================================
+    // INSPECTOR REFERENCES
+    // ================================================================
+
     [Header("References")]
     [SerializeField] private Transform player;
     [SerializeField] private Transform flashlightTransform;
@@ -18,7 +24,16 @@ public class GuardAI : MonoBehaviour
     [SerializeField] private AudioClip detectionSound;
     [SerializeField] private AudioClip captureSound;
 
-    // AI Subsystems
+    // ================================================================
+    // AI SUBSYSTEMS
+    // ================================================================
+    // Each subsystem is responsible for a single concern:
+    //  - Detection: perception and we use line-of-sight
+    //  - Movement: navigation & steering
+    //  - MDP: probabilistic decision-making
+    //  - StateMachine: high level behavior control
+
+
     private GuardStateMachine stateMachine;
     private GuardDetection detection;
     private GuardMovement movement;
@@ -29,7 +44,7 @@ public class GuardAI : MonoBehaviour
     private AudioSource audioSource;
     private GuardHealth health;
 
-    // Public accessors for subsystems
+    // Public accessors for other scripts
     public GuardStateMachine StateMachine => stateMachine;
     public GuardDetection Detection => detection;
     public GuardMovement Movement => movement;
@@ -40,12 +55,12 @@ public class GuardAI : MonoBehaviour
 
     void Awake()
     {
-        // Get components
+        // we get components
         agent = GetComponent<NavMeshAgent>();
         audioSource = GetComponent<AudioSource>();
         health = GetComponent<GuardHealth>();
 
-        // Add missing components
+        // we add missing components
         if (agent == null)
             agent = gameObject.AddComponent<NavMeshAgent>();
         if (audioSource == null)
@@ -65,6 +80,7 @@ public class GuardAI : MonoBehaviour
         // Find player if not assigned
         if (player == null)
         {
+            // Find player's tag
             GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
             if (playerObj != null)
             {
@@ -77,9 +93,10 @@ public class GuardAI : MonoBehaviour
             }
         }
 
-        // Find player tracker
+        // Find player tracker script
         if (playerTracker == null)
         {
+            // Basically "require" in roblox
             playerTracker = FindObjectOfType<PlayerMovementTracker>();
             if (playerTracker != null)
                 Debug.Log($"{gameObject.name}: Found PlayerMovementTracker");

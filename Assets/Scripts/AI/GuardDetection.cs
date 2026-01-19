@@ -23,12 +23,12 @@ public class GuardDetection : MonoBehaviour
     [SerializeField] private float updateRate = 0.1f;      // Update 10 times per second
 
     // Detection state
-    public bool HasLineOfSight { get; private set; }
-    public bool IsInCaptureRange { get; private set; }
-    public Vector3 LastKnownPosition { get; private set; }
-    public float TimeSinceLastSeen { get; private set; }
+    public bool HasLineOfSight { get; private set; } // Whether we are line of sight (lplr)
+    public bool IsInCaptureRange { get; private set; } // Whether lplr is in capture range
+    public Vector3 LastKnownPosition { get; private set; } // Prediction based off lplr position
+    public float TimeSinceLastSeen { get; private set; } 
 
-    private float nextUpdateTime = 0f;
+    private float nextUpdateTime = 0f; 
     private float distanceToPlayer;
 
     public void Initialize(GuardAI guardAI)

@@ -10,14 +10,15 @@ public enum GuardState { Patrol, Detect, Chase, Search, Capture }
 
 public class GuardStateMachine : MonoBehaviour
 {
-    private GuardAI ai;
+    private GuardAI ai; // Calls Guard AI script, I guess "inject"
     public GuardState CurrentState { get; private set; } = GuardState.Patrol;
 
     [Header("State Timers")]
-    [SerializeField] private float detectDuration = 0.8f;
-    [SerializeField] private float searchDuration = 8f;
-    [SerializeField] private float losePlayerTime = 3f;
+    [SerializeField] private float detectDuration = 0.8f; // timings
+    [SerializeField] private float searchDuration = 8f; // timings
+    [SerializeField] private float losePlayerTime = 3f; // timings
 
+    // More variables
     private float stateTimer = 0f;
     private float timeWithoutSight = 0f;
     private bool detectCoroutineRunning = false;
@@ -29,6 +30,7 @@ public class GuardStateMachine : MonoBehaviour
         ChangeState(GuardState.Patrol);
     }
 
+    // Effiecently updates States
     public void UpdateState()
     {
         stateTimer += Time.deltaTime;
@@ -77,6 +79,13 @@ public class GuardStateMachine : MonoBehaviour
             return;
         }
 
+        // If currently in Capture and player moved out of capture range, go back to Chase
+        if (CurrentState == GuardState.Capture && !ai.Detection.IsInCaptureRange)
+        {
+            ChangeState(GuardState.Chase);
+            return;
+        }
+
         // Detection transitions
         if (ai.Detection.HasLineOfSight)
         {
@@ -97,6 +106,7 @@ public class GuardStateMachine : MonoBehaviour
         }
     }
 
+    // We update Patrol
     void UpdatePatrol()
     {
         ai.Movement.Patrol();
@@ -115,6 +125,7 @@ public class GuardStateMachine : MonoBehaviour
         }
     }
 
+    // We transition to chase
     IEnumerator TransitionToChase()
     {
         yield return new WaitForSeconds(detectDuration);
@@ -122,11 +133,12 @@ public class GuardStateMachine : MonoBehaviour
             ChangeState(GuardState.Chase);
     }
 
+    // Updates the Chase
     void UpdateChase()
     {
         if (ai.Detection.HasLineOfSight)
         {
-            // Direct chase with prediction
+            // Direct chase based off prediction
             Vector3 targetPos = ai.MDP.GetBestChaseTarget();
             ai.Movement.ChaseTarget(targetPos);
         }
@@ -137,6 +149,7 @@ public class GuardStateMachine : MonoBehaviour
         }
     }
 
+    // Updates the Search
     void UpdateSearch()
     {
         // Search behavior with MDP-guided positions
@@ -149,13 +162,16 @@ public class GuardStateMachine : MonoBehaviour
         ai.Movement.SearchArea();
     }
 
+    // Updates the Capture
     void UpdateCapture()
     {
-        ai.Agent.isStopped = true;
+        // ai.Agent.isStopped = true;
 
         if (!hasTriggeredCapture)
         {
             hasTriggeredCapture = true;
+
+            // Triggers Capture sequence
             StartCoroutine(CaptureSequence());
         }
     }
@@ -165,30 +181,57 @@ public class GuardStateMachine : MonoBehaviour
         ai.PlayCaptureSound();
 
         // Damage player immediately on capture
+
+        // calls the PlayerHealth script
         PlayerHealth playerHealth = ai.Player.GetComponent<PlayerHealth>();
         if (playerHealth != null)
         {
             playerHealth.TakeDamage(1);
             Debug.Log($"{gameObject.name}: Captured player! Dealt damage.");
-        }
 
-        // Freeze player
-        PlayerMovement playerMovement = ai.Player.GetComponent<PlayerMovement>();
-        if (playerMovement != null)
-        {
-            playerMovement.FreezePlayer();
-        }
 
-        yield return new WaitForSeconds(1f);
+            // If PlayerHealth is 0 (We call the function)
+            if (playerHealth.GetCurrentHealth() <= 0)
+            {
+                // Freeze player
+                PlayerMovement playerMovement = ai.Player.GetComponent<PlayerMovement>();
+                if (playerMovement != null)
+                {
+                    playerMovement.FreezePlayer();
+                }
 
-        // Trigger game over
-        GameManager gameManager = FindObjectOfType<GameManager>();
-        if (gameManager != null)
-        {
-            gameManager.GameOver();
+                // Waits 1 second
+                yield return new WaitForSeconds(1f);
+
+                // Trigger game over screen by calling GameManager
+                GameManager gameManager = FindObjectOfType<GameManager>();
+                if (gameManager != null)
+                {
+                    gameManager.GameOver();
+                }
+            }
+            else
+            {
+                // Player is still alive after capture - transition to appropriate state
+                yield return new WaitForSeconds(0.5f); // Brief pause after capture
+
+                if (CurrentState == GuardState.Capture) // Make sure we're still in capture state
+                {
+                    // Check if we can still see the player
+                    if (ai.Detection.HasLineOfSight)
+                    {
+                        ChangeState(GuardState.Chase);
+                    }
+                    else
+                    {
+                        ChangeState(GuardState.Search);
+                    }
+                }
+            }
         }
     }
 
+    // Change States
     public void ChangeState(GuardState newState)
     {
         // Exit current state
@@ -204,26 +247,34 @@ public class GuardStateMachine : MonoBehaviour
         Debug.Log($"{gameObject.name}: {previousState} -> {newState}");
     }
 
+    // Called when the AI exits a specific state
     void OnStateExit(GuardState state)
     {
         switch (state)
         {
             case GuardState.Detect:
+                // Resume navigation when leaving the Detect state
                 if (ai.Agent.isOnNavMesh)
                     ai.Agent.isStopped = false;
+
+                // Mark that the Detect coroutine is no longer running
                 detectCoroutineRunning = false;
                 break;
             case GuardState.Search:
+                // Reset the search timer when leaving the Search state
                 stateTimer = 0f;
                 break;
         }
     }
 
+    // Called when the AI enters a specific state
+    // Called when the AI enters a specific state
     void OnStateEnter(GuardState state, GuardState previousState)
     {
         switch (state)
         {
             case GuardState.Patrol:
+                // Begin patrolling behavior
                 ai.Movement.StartPatrol();
                 timeWithoutSight = 0f;
                 break;
@@ -242,10 +293,22 @@ public class GuardStateMachine : MonoBehaviour
                 break;
 
             case GuardState.Capture:
+                // Temporarily stop AI for 0.5s
                 if (ai.Agent.isOnNavMesh)
-                    ai.Agent.isStopped = true;
+                {
+                    StartCoroutine(TemporaryStop(0.5f));
+                }
+
+                // Reset capture trigger flag
                 hasTriggeredCapture = false;
                 break;
         }
+    }
+    // Coroutine to stop the AI for a short duration
+    private IEnumerator TemporaryStop(float duration)
+    {
+        ai.Agent.isStopped = true;      // Stop movement
+        yield return new WaitForSeconds(duration); // Wait for specified time
+        ai.Agent.isStopped = false;     // Resume movement
     }
 }

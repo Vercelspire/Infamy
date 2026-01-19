@@ -26,6 +26,8 @@ public class GuardSpawner : MonoBehaviour
     [Header("Patrol Points")]
     [SerializeField] private int patrolPointsPerGuard = 4;
 
+
+    // Calls other scripts
     private MazeGenerator mazeGenerator;
     private Transform player;
     private PlayerMovementTracker playerTracker;
@@ -33,14 +35,18 @@ public class GuardSpawner : MonoBehaviour
 
     void Start()
     {
+        // Checks for Maze Gen
         mazeGenerator = GetComponent<MazeGenerator>();
 
+        // If no Maze Gen
         if (mazeGenerator == null)
         {
+            // We return
             Debug.LogError("GuardSpawner requires MazeGenerator component!");
             return;
         }
 
+        // We find lplr too
         GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
         if (playerObj != null)
         {
@@ -120,7 +126,7 @@ public class GuardSpawner : MonoBehaviour
                     Debug.Log($"Using guard prefab for Guard {i}");
                     guard = Instantiate(guardPrefab, spawnPos, Quaternion.identity);
 
-                    // CRITICAL: Ensure guard is on NavMesh after instantiation
+                    // We ensure guard is on NavMesh after instantiation
                     NavMeshHit hit;
                     if (NavMesh.SamplePosition(guard.transform.position, out hit, 2f, NavMesh.AllAreas))
                     {
@@ -128,8 +134,8 @@ public class GuardSpawner : MonoBehaviour
                         Debug.Log($"Adjusted Guard {i} to NavMesh position: {hit.position}");
                     }
 
-                    // Ensure all AI components exist
-                    EnsureAIComponents(guard);
+                    // For prefabs, only ensure missing components (don't reconfigure existing ones)
+                    EnsureMissingComponents(guard);
                 }
                 else
                 {
@@ -141,7 +147,7 @@ public class GuardSpawner : MonoBehaviour
                 guard.name = $"Guard_{i}";
                 guard.tag = "Guard";
 
-                // Setup references for AI system
+                // Setup references for AI system (works for both prefab and procedural)
                 SetupGuardAI(guard);
 
                 // Setup patrol points
@@ -177,7 +183,7 @@ public class GuardSpawner : MonoBehaviour
             int randomX = Random.Range(2, width - 2); // More margin from edges
             int randomY = Random.Range(2, height - 2);
 
-            // World position - use low Y, NavMesh will correct it
+            // World position: we use low Y, NavMesh will correct it
             Vector3 cellCenter = new Vector3(randomX * wallSize, 0.1f, randomY * wallSize);
 
             // Find actual NavMesh position
@@ -272,7 +278,7 @@ public class GuardSpawner : MonoBehaviour
         // Style as cop
         StyleAsCop(guard);
 
-        // Add AI components
+        // Add AI components (full setup for procedural guards)
         EnsureAIComponents(guard);
 
         // Create flashlight
@@ -281,6 +287,49 @@ public class GuardSpawner : MonoBehaviour
         return guard;
     }
 
+    // NEW: For prefabs - only add missing components, don't reconfigure existing ones
+    void EnsureMissingComponents(GameObject guard)
+    {
+        Debug.Log($"Checking components for prefab guard: {guard.name}");
+
+        // Ensure collider exists (CRITICAL for collision damage)
+        Collider col = guard.GetComponent<Collider>();
+        if (col == null)
+        {
+            col = guard.AddComponent<CapsuleCollider>();
+            Debug.Log($"Added missing collider to {guard.name}");
+        }
+        col.isTrigger = false; // MUST be solid
+
+        // Check for NavMeshAgent but don't reconfigure if it exists
+        NavMeshAgent agent = guard.GetComponent<NavMeshAgent>();
+        if (agent == null)
+        {
+            agent = guard.AddComponent<NavMeshAgent>();
+            ConfigureNavMeshAgent(agent);
+            Debug.Log($"Added and configured NavMeshAgent to {guard.name}");
+        }
+        else
+        {
+            Debug.Log($"NavMeshAgent already exists on {guard.name} - using prefab settings");
+        }
+
+        // Main AI controller
+        if (guard.GetComponent<GuardAI>() == null)
+        {
+            guard.AddComponent<GuardAI>();
+            Debug.Log($"Added GuardAI to {guard.name}");
+        }
+
+        // Health system
+        if (guard.GetComponent<GuardHealth>() == null)
+        {
+            guard.AddComponent<GuardHealth>();
+            Debug.Log($"Added GuardHealth to {guard.name}");
+        }
+    }
+
+    // For procedural guards - full component setup
     void EnsureAIComponents(GameObject guard)
     {
         // Ensure collider exists (CRITICAL for collision damage)
@@ -320,8 +369,23 @@ public class GuardSpawner : MonoBehaviour
 
     void ConfigureNavMeshAgent(NavMeshAgent agent)
     {
-        agent.height = 2f;
-        agent.radius = 0.4f;
+        // Auto-detect size from the GameObject's renderer bounds
+        Renderer renderer = agent.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            Bounds bounds = renderer.bounds;
+            agent.height = bounds.size.y;
+            agent.radius = Mathf.Max(bounds.size.x, bounds.size.z) / 2f;
+            Debug.Log($"Auto-configured NavMeshAgent for {agent.gameObject.name}: height={agent.height:F2}, radius={agent.radius:F2}");
+        }
+        else
+        {
+            // Fallback to default capsule size
+            agent.height = 2f;
+            agent.radius = 0.4f;
+            Debug.Log($"Using default NavMeshAgent size for {agent.gameObject.name} (no renderer found)");
+        }
+
         agent.speed = 3.5f;
         agent.acceleration = 12f;
         agent.angularSpeed = 180f;
@@ -332,7 +396,11 @@ public class GuardSpawner : MonoBehaviour
     void SetupGuardAI(GameObject guard)
     {
         GuardAI guardAI = guard.GetComponent<GuardAI>();
-        if (guardAI == null) return;
+        if (guardAI == null)
+        {
+            Debug.LogWarning($"No GuardAI component found on {guard.name}!");
+            return;
+        }
 
         // Use reflection to set private fields
         var playerField = typeof(GuardAI).GetField("player",
@@ -341,10 +409,24 @@ public class GuardSpawner : MonoBehaviour
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
 
         if (playerField != null && player != null)
+        {
             playerField.SetValue(guardAI, player);
+            Debug.Log($"Set player reference for {guard.name}");
+        }
+        else
+        {
+            Debug.LogWarning($"Could not set player field for {guard.name}");
+        }
 
         if (trackerField != null && playerTracker != null)
+        {
             trackerField.SetValue(guardAI, playerTracker);
+            Debug.Log($"Set player tracker reference for {guard.name}");
+        }
+        else
+        {
+            Debug.LogWarning($"Could not set player tracker field for {guard.name}");
+        }
     }
 
     void SetupPatrolPoints(GameObject guard)
@@ -404,6 +486,10 @@ public class GuardSpawner : MonoBehaviour
         {
             movement.SetPatrolPoints(points);
             Debug.Log($"Assigned {points.Length} patrol points to {guard.name}");
+        }
+        else
+        {
+            Debug.LogWarning($"No GuardMovement component found on {guard.name}!");
         }
     }
 

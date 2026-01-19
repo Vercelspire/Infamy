@@ -85,6 +85,7 @@ public class GuardHealth : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
+        // We know Guard is Defeated
         Debug.Log($"{gameObject.name}: Guard defeated!");
 
         // Play death sound

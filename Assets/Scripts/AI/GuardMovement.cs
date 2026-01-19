@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using static UnityEngine.UIElements.UxmlAttributeDescription;
 
 /// <summary>
 /// Guard Movement System - Handles all navigation and movement behaviors
@@ -10,18 +11,20 @@ public class GuardMovement : MonoBehaviour
     private GuardAI ai;
 
     [Header("Movement Speeds")]
-    [SerializeField] private float patrolSpeed = 3.5f;
-    [SerializeField] private float chaseSpeed = 7f;
-    [SerializeField] private float searchSpeed = 4.5f;
+    [SerializeField] private float patrolSpeed = 3.5f; // Patrol Speed
+    [SerializeField] private float chaseSpeed = 7f; // Chase Speed
+    [SerializeField] private float searchSpeed = 4.5f; // Search Speed
 
     [Header("Patrol Settings")]
-    [SerializeField] private Transform[] patrolPoints;
-    [SerializeField] private float waypointReachDistance = 1f;
+    [SerializeField] private Transform[] patrolPoints;  // List of Patrol Points
+    [SerializeField] private float waypointReachDistance = 1f; 
     [SerializeField] private float patrolWaitTime = 1.5f;
 
     [Header("Search Settings")]
-    [SerializeField] private float searchRadius = 8f;
+    [SerializeField] private float searchRadius = 8f; // Search Aura Radius
     [SerializeField] private int searchPointsToCheck = 5;
+
+    // More Variables
 
     private int currentPatrolIndex = 0;
     private float patrolWaitTimer = 0f;
@@ -50,12 +53,14 @@ public class GuardMovement : MonoBehaviour
         }
     }
 
+    // Chase
     public void StartChase()
     {
         SetSpeed(chaseSpeed);
         ai.Agent.isStopped = false;
     }
 
+    // Search
     public void StartSearch()
     {
         SetSpeed(searchSpeed);
@@ -63,11 +68,12 @@ public class GuardMovement : MonoBehaviour
         searchAttempts = 0;
     }
 
+    // Patrol
     public void Patrol()
     {
         if (patrolPoints == null || patrolPoints.Length == 0)
         {
-            // No patrol points - just idle
+            // No patrol points -> just idle
             return;
         }
 
@@ -92,12 +98,14 @@ public class GuardMovement : MonoBehaviour
         }
     }
 
+    // Moves to next Patrol point
     void MoveToNextPatrolPoint()
     {
         currentPatrolIndex = (currentPatrolIndex + 1) % patrolPoints.Length;
         GoToPatrolPoint(currentPatrolIndex);
     }
 
+    // We set Guard to go to that Patrol Point
     void GoToPatrolPoint(int index)
     {
         if (patrolPoints[index] != null && ai.Agent.isOnNavMesh)
@@ -114,6 +122,7 @@ public class GuardMovement : MonoBehaviour
         }
     }
 
+    // We chase Target
     public void ChaseTarget(Vector3 targetPosition)
     {
         if (!ai.Agent.isOnNavMesh) return;
@@ -125,6 +134,7 @@ public class GuardMovement : MonoBehaviour
         }
     }
 
+    // We move to last unknown
     public void MoveToLastKnown()
     {
         if (!ai.Agent.isOnNavMesh) return;
@@ -136,6 +146,7 @@ public class GuardMovement : MonoBehaviour
         }
     }
 
+    // We search the area/Maze
     public void SearchArea()
     {
         if (!ai.Agent.isOnNavMesh) return;
@@ -176,16 +187,27 @@ public class GuardMovement : MonoBehaviour
         return ai.Detection.LastKnownPosition;
     }
 
+    // We set speed of the AI
     void SetSpeed(float speed)
     {
         if (ai.Agent != null)
             ai.Agent.speed = speed;
     }
 
+    // We set Patrol Points
     public void SetPatrolPoints(Transform[] points)
     {
         patrolPoints = points;
         currentPatrolIndex = 0;
+
+        // Debugging basically if / else
+
+        /*
+            if (ai != null)
+                use ai.gameObject.name
+            else
+                use "Guard"
+        */
         Debug.Log($"{(ai != null ? ai.gameObject.name : "Guard")}: Set {points.Length} patrol points");
 
         // Log first patrol point position
@@ -195,6 +217,8 @@ public class GuardMovement : MonoBehaviour
         }
     }
 
+
+    // Debugging
     public void DrawGizmos()
     {
         // Draw patrol path
