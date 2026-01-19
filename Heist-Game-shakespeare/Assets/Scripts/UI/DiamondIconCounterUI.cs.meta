@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 3170ba0f3a89b6846ab25b7241c844f6
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - diamondIconPrefab: {fileID: 1143378814815667763, guid: 7e2c294dc7fcd6940a8c1e9688f0e791, type: 3}
+  - diamondContainer: {instanceID: 0}
+  - diamondText: {instanceID: 0}
+  - rockIconPrefab: {instanceID: 0}
+  - rockContainer: {instanceID: 0}
+  - rockText: {instanceID: 0}
+  - gameManager: {instanceID: 0}
+  - rockSystem: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

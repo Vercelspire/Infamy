@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+<<<<<<<< HEAD:Assets/AttackBot.meta
+guid: 841f4b651ab68a046b1bd74bb29a5e17
+folderAsset: yes
+DefaultImporter:
+========
+guid: 7aa3977494d7b3345995f3543a36663f
+NativeFormatImporter:
+>>>>>>>> fe95b8aa (Added maze gen + Guard AI etc):Assets/Scenes/SampleScene/NavMesh-Floor.asset.meta
+  externalObjects: {}
+  mainObjectFileID: 23800000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
